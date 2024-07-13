@@ -8,7 +8,7 @@ const requirementsAnalyst = new Agent({
     background: 'Business Analysis',
     tools: [],
     llmConfig: {
-        provider: "google",  // "openai" or "anthropic" or "google"
+        provider: "google",
         model: "gemini-1.5-flash",
     }
 
@@ -21,7 +21,7 @@ const technicalWriter = new Agent({
     background: 'Technical Writing',
     tools: [],
     llmConfig: {
-        provider: "google",  // "openai" or "anthropic" or "google"
+        provider: "google",
         model: "gemini-1.5-flash",
     }
 });
@@ -33,7 +33,7 @@ const validator = new Agent({
     background: 'Quality Assurance',
     tools: [],
     llmConfig: {
-        provider: "google",  // "openai" or "anthropic" or "google"
+        provider: "google",
         model: "gemini-1.5-flash",
     }
 });
@@ -64,7 +64,6 @@ const team = new Team({
     agents: [requirementsAnalyst, technicalWriter, validator],
     tasks: [analysisTask, writingTask, validationTask],
     inputs: { founderIdea: 'I want to add a Referral program to our SAAS platform.' },  // Initial input for the first task
-    // env: { OPENAI_API_KEY: import.meta.env.VITE_GOOGLE_API_KEY }
 });
 
 export default team;
