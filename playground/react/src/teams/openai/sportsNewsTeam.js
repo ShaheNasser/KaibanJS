@@ -58,12 +58,3 @@ const team = new Team({
 
 
 export default team;
-
-
-
-
-// - tavily_search_results_json: A search engine optimized for comprehensive, accurate, and trusted results. Useful for when you need to answer questions about current events. Input should be a search query.
-
-// - clock: A tool that provides the current date and time.
-
-// - team_knowledge_base: This tool will give you access to useful knowledge gathered by your team that could be helpful for successfully achieving your task. But please remember that this tool may not be accurate or up-to-date.
