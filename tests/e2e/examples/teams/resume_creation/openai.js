@@ -53,7 +53,8 @@ const team = new Team({
      where I worked with Vue and Tailwind. 
      I earned a Bachelor of Science in Computer Science from FIU in 2018, 
      and I completed a JavaScript bootcamp that same year.` },  // Initial input for the first task
-     env: {OPENAI_API_KEY: process.env.OPENAI_API_KEY}  // Environment variables for the team
+  env: {OPENAI_API_KEY: process.env.OPENAI_API_KEY},  // Environment variables for the team
+  logLevel: 'error'
 });
 
 module.exports = team;
