@@ -171,7 +171,6 @@ const team = new Team({
     finalizeInspectionAndApprovalTask,
   ],
   logLevel: 'error',
-  flowType: 'hierarchy',
   inputs: {}, // Actual dynamic inputs
   env: { OPENAI_API_KEY: process.env.OPENAI_API_KEY }, // Environment variables for the team,
 });
