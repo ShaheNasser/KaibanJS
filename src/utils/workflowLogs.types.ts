@@ -16,6 +16,7 @@ import {
 import { CostResult, LLMUsageStats } from './llmCostCalculator';
 import { ParsedLLMOutput, ThinkingResult } from './llm.types';
 import { TaskResult } from '../stores/taskStore.types';
+import { ToolResult } from '../tools/baseTool';
 
 // Common types used across different metadata
 export type Feedback = {
@@ -57,11 +58,8 @@ export type WorkflowFinishedMetadata = WorkflowBaseMetadata & {
 
 export type WorkflowErrorMetadata = WorkflowBaseMetadata & {
   error: Error;
-  teamName: string;
-  taskCount: number;
-  agentCount: number;
   errorStack?: string;
-};
+} & WorkflowStats;
 
 export type WorkflowOperationErrorMetadata = WorkflowBaseMetadata & {
   error: Error;
@@ -71,10 +69,7 @@ export type WorkflowOperationErrorMetadata = WorkflowBaseMetadata & {
 
 export type WorkflowBlockedMetadata = WorkflowBaseMetadata & {
   error: Error;
-  teamName: string;
-  taskCount: number;
-  agentCount: number;
-};
+} & WorkflowStats;
 
 export type WorkflowStoppingMetadata = WorkflowBaseMetadata & {
   message: string;
@@ -119,6 +114,63 @@ export type AgentBlockMetadata = WorkflowBaseMetadata & {
   blockedBy: string;
 };
 
+export type AgentStartThinkingMetadata = WorkflowBaseMetadata & {
+  messages: Array<{
+    type: string;
+    content: string;
+  }>;
+};
+
+export type AgentEndThinkingMetadata = WorkflowBaseMetadata & {
+  output: ThinkingResult;
+};
+
+export type AgentThoughtMetadata = WorkflowBaseMetadata & {
+  output: ParsedLLMOutput;
+};
+
+export type AgentObservationMetadata = WorkflowBaseMetadata & {
+  output: ParsedLLMOutput;
+};
+
+export type AgentWeirdLLMOutputMetadata = WorkflowBaseMetadata & {
+  output: ParsedLLMOutput;
+};
+
+export type AgentFinalAnswerMetadata = WorkflowBaseMetadata & {
+  output: ParsedLLMOutput;
+};
+
+export type AgentThinkingErrorMetadata = WorkflowBaseMetadata & {
+  error: Error;
+};
+
+export type AgentLoopErrorMetadata = WorkflowBaseMetadata & {
+  error: Error;
+  iterations: number;
+  maxAgentIterations: number;
+};
+
+export type AgentIssuesParsingLLMOutputMetadata = WorkflowBaseMetadata & {
+  output: ThinkingResult;
+  error: Error;
+};
+
+export type AgentToolStartMetadata = WorkflowBaseMetadata & {
+  tool: string;
+  input?: string | Record<string, unknown>;
+};
+
+export type AgentToolEndMetadata = WorkflowBaseMetadata & {
+  output: ToolResult;
+  tool: string;
+};
+
+export type AgentToolErrorMetadata = WorkflowBaseMetadata & {
+  error: Error;
+  tool: string;
+};
+
 export type AgentActionMetadata = WorkflowBaseMetadata & {
   output: ThinkingResult;
   tool: string;
@@ -134,7 +186,13 @@ export type AgentResumedMetadata = WorkflowBaseMetadata & {
   error?: Error;
 };
 
+export type AgentTaskAbortedMetadata = WorkflowBaseMetadata & {
+  error: Error;
+};
+
 // Task-specific metadata types
+export type TaskStartedMetadata = WorkflowBaseMetadata;
+
 export type TaskCompletionMetadata = WorkflowBaseMetadata & {
   result: TaskResult;
   output?: ThinkingResult;
@@ -144,54 +202,302 @@ export type TaskCompletionMetadata = WorkflowBaseMetadata & {
   costDetails: CostResult;
 };
 
-export type TaskValidationMetadata = WorkflowBaseMetadata & {
-  output: ParsedLLMOutput | ThinkingResult | TaskResult;
-  feedback?: Feedback;
+export type TaskAwaitingValidationMetadata = WorkflowBaseMetadata & {
+  result: TaskResult;
+  output?: ThinkingResult;
+  llmUsageStats: LLMUsageStats;
+  iterationCount: number;
+  duration: number;
+  costDetails: CostResult;
 };
 
-// Base workflow log interface with required fields and generic metadata
-export interface BaseWorkflowLog<T extends WorkflowBaseMetadata> {
+export type TaskErrorMetadata = WorkflowBaseMetadata & {
+  error: Error;
+  costDetails: CostResult;
+  llmUsageStats: LLMUsageStats;
+};
+
+export type TaskBlockedMetadata = WorkflowBaseMetadata & {
+  error: Error;
+  costDetails: CostResult;
+  llmUsageStats: LLMUsageStats;
+};
+
+export type TaskAbortedMetadata = WorkflowBaseMetadata & {
+  error: Error;
+  costDetails: CostResult;
+  llmUsageStats: LLMUsageStats;
+};
+
+export type TaskPausedMetadata = WorkflowBaseMetadata & {
+  error?: Error;
+  costDetails: CostResult;
+  llmUsageStats: LLMUsageStats;
+};
+
+export type TaskResumedMetadata = WorkflowBaseMetadata;
+
+export type TaskFeedbackMetadata = WorkflowBaseMetadata & {
+  feedback: Feedback;
+};
+
+export type TaskValidatedMetadata = WorkflowBaseMetadata;
+
+// Base log interfaces
+export interface BaseWorkflowLog {
   timestamp: number;
   logDescription: string;
   logType: 'WorkflowStatusUpdate' | 'AgentStatusUpdate' | 'TaskStatusUpdate';
-  workflowStatus?: WORKFLOW_STATUS_enum;
-  metadata: T;
 }
 
-export type WorkflowExecutionLog<T extends WorkflowBaseMetadata> =
-  BaseWorkflowLog<T> & {
-    task: Task;
-    agent: Agent;
-    taskStatus?: TASK_STATUS_enum;
-    agentStatus?: AGENT_STATUS_enum;
-  };
+export interface BaseAgentLog extends BaseWorkflowLog {
+  task: Task;
+  agent: Agent;
+  taskStatus?: TASK_STATUS_enum;
+  agentStatus?: AGENT_STATUS_enum;
+  workflowStatus?: WORKFLOW_STATUS_enum;
+}
 
-// Workflow status update logs with specific metadata types
-export type WorkflowInitialLog = BaseWorkflowLog<WorkflowInitialMetadata>;
-export type WorkflowFinishedLog = BaseWorkflowLog<WorkflowFinishedMetadata>;
-export type WorkflowResumedLog = BaseWorkflowLog<WorkflowResumedMetadata>;
-export type WorkflowStoppingLog = BaseWorkflowLog<WorkflowStoppingMetadata>;
-export type WorkflowStoppedLog = BaseWorkflowLog<WorkflowStoppedMetadata>;
-export type WorkflowErrorLog = BaseWorkflowLog<WorkflowErrorMetadata>;
-export type WorkflowOperationErrorLog =
-  BaseWorkflowLog<WorkflowOperationErrorMetadata>;
-export type WorkflowRunningLog = BaseWorkflowLog<WorkflowRunningMetadata>;
-export type WorkflowBlockedLog = BaseWorkflowLog<WorkflowBlockedMetadata>;
-export type WorkflowPausedLog = BaseWorkflowLog<WorkflowPausedMetadata>;
-export type WorkflowResumeLog = BaseWorkflowLog<WorkflowResumeMetadata>;
+export type BaseTaskLog = BaseAgentLog;
 
-// Agent status update logs with specific metadata types
-export type AgentIterationLog = WorkflowExecutionLog<AgentIterationMetadata>;
-export type AgentBlockLog = WorkflowExecutionLog<AgentBlockMetadata>;
-export type AgentActionLog = WorkflowExecutionLog<AgentActionMetadata>;
-export type AgentPausedLog = WorkflowExecutionLog<AgentPausedMetadata>;
-export type AgentResumedLog = WorkflowExecutionLog<AgentResumedMetadata>;
+// Workflow status update logs
+export interface WorkflowInitialLog extends BaseWorkflowLog {
+  logType: 'WorkflowStatusUpdate';
+  workflowStatus: WORKFLOW_STATUS_enum;
+  metadata: WorkflowInitialMetadata;
+}
 
-// Task status update logs with specific metadata types
-export type TaskCompletionLog = WorkflowExecutionLog<TaskCompletionMetadata>;
-export type TaskValidationLog = WorkflowExecutionLog<TaskValidationMetadata>;
+export interface WorkflowFinishedLog extends BaseWorkflowLog {
+  logType: 'WorkflowStatusUpdate';
+  workflowStatus: WORKFLOW_STATUS_enum;
+  metadata: WorkflowFinishedMetadata;
+}
 
-// Union type for all workflow logs
+export interface WorkflowResumedLog extends BaseWorkflowLog {
+  logType: 'WorkflowStatusUpdate';
+  workflowStatus: WORKFLOW_STATUS_enum;
+  metadata: WorkflowResumedMetadata;
+}
+
+export interface WorkflowStoppingLog extends BaseWorkflowLog {
+  logType: 'WorkflowStatusUpdate';
+  workflowStatus: WORKFLOW_STATUS_enum;
+  metadata: WorkflowStoppingMetadata;
+}
+
+export interface WorkflowStoppedLog extends BaseWorkflowLog {
+  logType: 'WorkflowStatusUpdate';
+  workflowStatus: WORKFLOW_STATUS_enum;
+  metadata: WorkflowStoppedMetadata;
+}
+
+export interface WorkflowErrorLog extends BaseWorkflowLog {
+  logType: 'WorkflowStatusUpdate';
+  workflowStatus: WORKFLOW_STATUS_enum;
+  metadata: WorkflowErrorMetadata;
+}
+
+export interface WorkflowOperationErrorLog extends BaseWorkflowLog {
+  logType: 'WorkflowStatusUpdate';
+  workflowStatus: WORKFLOW_STATUS_enum;
+  metadata: WorkflowOperationErrorMetadata;
+}
+
+export interface WorkflowRunningLog extends BaseWorkflowLog {
+  logType: 'WorkflowStatusUpdate';
+  workflowStatus: WORKFLOW_STATUS_enum;
+  metadata: WorkflowRunningMetadata;
+}
+
+export interface WorkflowBlockedLog extends BaseWorkflowLog {
+  logType: 'WorkflowStatusUpdate';
+  workflowStatus: WORKFLOW_STATUS_enum;
+  metadata: WorkflowBlockedMetadata;
+}
+
+export interface WorkflowPausedLog extends BaseWorkflowLog {
+  logType: 'WorkflowStatusUpdate';
+  workflowStatus: WORKFLOW_STATUS_enum;
+  metadata: WorkflowPausedMetadata;
+}
+
+export interface WorkflowResumeLog extends BaseWorkflowLog {
+  logType: 'WorkflowStatusUpdate';
+  workflowStatus: WORKFLOW_STATUS_enum;
+  metadata: WorkflowResumeMetadata;
+}
+
+// Agent status update logs
+export interface AgentIterationLog extends BaseAgentLog {
+  logType: 'AgentStatusUpdate';
+  agentStatus: AGENT_STATUS_enum;
+  metadata: AgentIterationMetadata;
+}
+
+export interface AgentBlockLog extends BaseAgentLog {
+  logType: 'AgentStatusUpdate';
+  agentStatus: AGENT_STATUS_enum;
+  metadata: AgentBlockMetadata;
+}
+
+export interface AgentActionLog extends BaseAgentLog {
+  logType: 'AgentStatusUpdate';
+  agentStatus: AGENT_STATUS_enum;
+  metadata: AgentActionMetadata;
+}
+
+export interface AgentStartThinkingLog extends BaseAgentLog {
+  logType: 'AgentStatusUpdate';
+  agentStatus: AGENT_STATUS_enum;
+  metadata: AgentStartThinkingMetadata;
+}
+
+export interface AgentEndThinkingLog extends BaseAgentLog {
+  logType: 'AgentStatusUpdate';
+  agentStatus: AGENT_STATUS_enum;
+  metadata: AgentEndThinkingMetadata;
+}
+
+export interface AgentFinalAnswerLog extends BaseAgentLog {
+  logType: 'AgentStatusUpdate';
+  agentStatus: AGENT_STATUS_enum;
+  metadata: AgentFinalAnswerMetadata;
+}
+
+export interface AgentThoughtLog extends BaseAgentLog {
+  logType: 'AgentStatusUpdate';
+  agentStatus: AGENT_STATUS_enum;
+  metadata: AgentThoughtMetadata;
+}
+
+export interface AgentObservationLog extends BaseAgentLog {
+  logType: 'AgentStatusUpdate';
+  agentStatus: AGENT_STATUS_enum;
+  metadata: AgentObservationMetadata;
+}
+
+export interface AgentWeirdLLMOutputLog extends BaseAgentLog {
+  logType: 'AgentStatusUpdate';
+  agentStatus: AGENT_STATUS_enum;
+  metadata: AgentWeirdLLMOutputMetadata;
+}
+
+export interface AgentThinkingErrorLog extends BaseAgentLog {
+  logType: 'AgentStatusUpdate';
+  agentStatus: AGENT_STATUS_enum;
+  metadata: AgentThinkingErrorMetadata;
+}
+
+export interface AgentLoopErrorLog extends BaseAgentLog {
+  logType: 'AgentStatusUpdate';
+  agentStatus: AGENT_STATUS_enum;
+  metadata: AgentLoopErrorMetadata;
+}
+
+export interface AgentIssuesParsingLLMOutputLog extends BaseAgentLog {
+  logType: 'AgentStatusUpdate';
+  agentStatus: AGENT_STATUS_enum;
+  metadata: AgentIssuesParsingLLMOutputMetadata;
+}
+
+export interface AgentToolStartLog extends BaseAgentLog {
+  logType: 'AgentStatusUpdate';
+  agentStatus: AGENT_STATUS_enum;
+  metadata: AgentToolStartMetadata;
+}
+
+export interface AgentToolEndLog extends BaseAgentLog {
+  logType: 'AgentStatusUpdate';
+  agentStatus: AGENT_STATUS_enum;
+  metadata: AgentToolEndMetadata;
+}
+
+export interface AgentToolErrorLog extends BaseAgentLog {
+  logType: 'AgentStatusUpdate';
+  agentStatus: AGENT_STATUS_enum;
+  metadata: AgentToolErrorMetadata;
+}
+
+export interface AgentPausedLog extends BaseAgentLog {
+  logType: 'AgentStatusUpdate';
+  agentStatus: AGENT_STATUS_enum;
+  metadata: AgentPausedMetadata;
+}
+
+export interface AgentResumedLog extends BaseAgentLog {
+  logType: 'AgentStatusUpdate';
+  agentStatus: AGENT_STATUS_enum;
+  metadata: AgentResumedMetadata;
+}
+
+export interface AgentTaskAbortedLog extends BaseAgentLog {
+  logType: 'AgentStatusUpdate';
+  agentStatus: AGENT_STATUS_enum;
+  metadata: AgentTaskAbortedMetadata;
+}
+
+// Task status update logs
+export interface TaskStartedLog extends BaseTaskLog {
+  logType: 'TaskStatusUpdate';
+  taskStatus: TASK_STATUS_enum;
+  metadata: TaskStartedMetadata;
+}
+
+export interface TaskCompletionLog extends BaseTaskLog {
+  logType: 'TaskStatusUpdate';
+  taskStatus: TASK_STATUS_enum;
+  metadata: TaskCompletionMetadata;
+}
+
+export interface TaskAwaitingValidationLog extends BaseTaskLog {
+  logType: 'TaskStatusUpdate';
+  taskStatus: TASK_STATUS_enum;
+  metadata: TaskAwaitingValidationMetadata;
+}
+
+export interface TaskErrorLog extends BaseTaskLog {
+  logType: 'TaskStatusUpdate';
+  taskStatus: TASK_STATUS_enum;
+  metadata: TaskErrorMetadata;
+}
+
+export interface TaskBlockedLog extends BaseTaskLog {
+  logType: 'TaskStatusUpdate';
+  taskStatus: TASK_STATUS_enum;
+  metadata: TaskBlockedMetadata;
+}
+
+export interface TaskAbortedLog extends BaseTaskLog {
+  logType: 'TaskStatusUpdate';
+  taskStatus: TASK_STATUS_enum;
+  metadata: TaskAbortedMetadata;
+}
+
+export interface TaskPausedLog extends BaseTaskLog {
+  logType: 'TaskStatusUpdate';
+  taskStatus: TASK_STATUS_enum;
+  metadata: TaskPausedMetadata;
+}
+
+export interface TaskResumedLog extends BaseTaskLog {
+  logType: 'TaskStatusUpdate';
+  taskStatus: TASK_STATUS_enum;
+  metadata: TaskResumedMetadata;
+}
+
+export interface TaskFeedbackLog extends BaseTaskLog {
+  logType: 'TaskStatusUpdate';
+  taskStatus: TASK_STATUS_enum;
+  metadata: TaskFeedbackMetadata;
+}
+
+export interface TaskValidatedLog extends BaseTaskLog {
+  logType: 'TaskStatusUpdate';
+  taskStatus: TASK_STATUS_enum;
+  metadata: TaskValidatedMetadata;
+}
+
+// Union types for all workflow logs
 export type WorkflowStatusLog =
   | WorkflowInitialLog
   | WorkflowFinishedLog
@@ -205,17 +511,36 @@ export type WorkflowStatusLog =
   | WorkflowPausedLog
   | WorkflowResumeLog;
 
-// Update AgentStatusLog type
 export type AgentStatusLog =
   | AgentIterationLog
+  | AgentStartThinkingLog
+  | AgentEndThinkingLog
+  | AgentFinalAnswerLog
+  | AgentThoughtLog
+  | AgentObservationLog
+  | AgentWeirdLLMOutputLog
+  | AgentThinkingErrorLog
   | AgentBlockLog
   | AgentActionLog
   | AgentPausedLog
-  | AgentResumedLog;
+  | AgentResumedLog
+  | AgentTaskAbortedLog;
 
-export type TaskStatusLog = TaskCompletionLog | TaskValidationLog;
+export type TaskStatusLog =
+  | TaskStartedLog
+  | TaskCompletionLog
+  | TaskAwaitingValidationLog
+  | TaskErrorLog
+  | TaskBlockedLog
+  | TaskAbortedLog
+  | TaskPausedLog
+  | TaskResumedLog
+  | TaskFeedbackLog
+  | TaskValidatedLog;
 
 export type WorkflowLog = WorkflowStatusLog | AgentStatusLog | TaskStatusLog;
+
+export type WorkflowLogMetadata = WorkflowBaseMetadata;
 
 /**
  * Interface for workflow statistics
@@ -247,68 +572,6 @@ export interface WorkflowStats {
  */
 export interface WorkflowResult {
   status: string;
-  result: unknown;
+  result: TaskResult | null;
   stats: WorkflowStats | null;
 }
-
-// /**
-//  * Metadata for workflow logs
-//  */
-// export interface WorkflowLogMetadata {
-//   // Timing and performance
-//   startTime?: number;
-//   endTime?: number;
-//   duration?: number;
-//   iterations?: number;
-//   maxAgentIterations?: number;
-//   iterationCount?: number;
-
-//   // LLM and cost related
-//   llmUsageStats?: LLMUsageStats;
-//   costDetails?: CostResult;
-
-//   // Task and agent related
-//   teamName?: string;
-//   taskCount?: number;
-//   agentCount?: number;
-
-//   // Results and messages
-//   message?: string;
-//   result?: Record<string, unknown> | string;
-//   error?: LLMInvocationError | Error;
-//   inputs?: Record<string, unknown>;
-//   input?: Record<string, unknown> | string;
-//   output?: ParsedLLMOutput | ThinkingResult | Record<string, unknown>;
-//   tool?: string;
-//   thought?: string;
-//   question?: string;
-
-//   // Messages and parsing
-//   messages?: Array<{ type: string; content: string }>;
-//   outputSchema?: ZodSchema;
-//   outputSchemaErrors?: ZodError;
-//   parsedLLMOutput?: ParsedLLMOutput;
-//   llmOutput?: string;
-
-//   // Feedback related
-//   feedback?: {
-//     content: string;
-//     status: string;
-//     timestamp: number;
-//   };
-// }
-
-// /**
-//  * Log type for workflow events
-//  */
-// export interface WorkflowLog {
-//   task?: Task;
-//   agent?: Agent;
-//   timestamp: number;
-//   logDescription: string;
-//   workflowStatus?: string;
-//   taskStatus?: string;
-//   agentStatus?: AGENT_STATUS_enum;
-//   metadata?: WorkflowLogMetadata;
-//   logType: string;
-// }
