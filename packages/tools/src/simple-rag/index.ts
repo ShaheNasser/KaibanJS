@@ -117,7 +117,6 @@ export class SimpleRAG extends StructuredTool {
     this.vectorStore = fields.vectorStore;
     this.llmInstance = fields.llmInstance;
     this.promptQuestionTemplate = fields.promptQuestionTemplate;
-
     this.ragToolkit = new RAGToolkit({
       // loaderOptions: this.loaderOptions,
       chunkOptions: this.chunkOptions,
